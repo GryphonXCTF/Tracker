@@ -14927,14 +14927,16 @@ async function clInit(){
     if(hasLocal){Cloud.mode='unlinked';clBanner('unlinked');return;}
   }
   try{
+    clStatus('loading');
     const p=await clPull();
+    clStatus('hide');
     Cloud.cache=p.cache;Cloud.last=p.last;Cloud.mode='cloud';
     try{localStorage.setItem(CLOUD_LINK_FLAG,'1');}catch(e){}
     // Refresh this browser's offline copy in the background
     setTimeout(async()=>{for(const [k,v] of Cloud.cache){try{await _localStor.set(k,v);}catch(e){break;}}},1500);
   }catch(e){
     console.error('Online database unavailable',e);
-    Cloud.mode='offline';clBanner('offline');
+    clStatus('hide');Cloud.mode='offline';clBanner('offline');
   }
 }
 
@@ -15114,8 +15116,8 @@ function cloudUseOnline(){
 function clStatus(state,msg){
   Cloud.state=state;Cloud.msg=msg||'';
   let el=document.getElementById('cloud-status');
-  if(!el){el=document.createElement('div');el.id='cloud-status';document.body.appendChild(el);}
-  const txt={saving:'☁ Saving online…',saved:'☁ Saved online',error:'⚠ '+(msg||'Not saved online')}[state]||'';
+  if(!el){if(!document.body)return;el=document.createElement('div');el.id='cloud-status';document.body.appendChild(el);}
+  const txt={loading:'☁ Loading the latest results…',saving:'☁ Saving online…',saved:'☁ Saved online',error:'⚠ '+(msg||'Not saved online')}[state]||'';
   el.className='cloud-status cs-'+state;
   el.innerHTML=state==='error'?`<span>${txt}</span><button onclick="cloudRetry()">Retry</button>`:txt;
   if(state==='saved'){clearTimeout(el._t);el._t=setTimeout(()=>{if(Cloud.state==='saved')el.className='cloud-status cs-hide';},2500);}
@@ -15135,6 +15137,7 @@ function clBanner(kind,msg){
 (function clStyles(){
   const s=document.createElement('style');
   s.textContent=`.cloud-status{position:fixed;left:14px;bottom:14px;z-index:2500;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.4px;padding:6px 11px;border-radius:14px;background:#fff;border:1px solid rgba(107,0,32,.25);color:#6b0020;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center}
+  .cloud-status.cs-loading{left:50%;top:45%;bottom:auto;transform:translateX(-50%);font-size:13px;padding:10px 18px}
   .cloud-status.cs-error{background:#c0392b;color:#fff;border-color:#c0392b}.cloud-status.cs-hide{display:none}
   .cloud-status button{font:inherit;background:rgba(255,255,255,.2);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:2px 8px;cursor:pointer}
   #cloud-banner{position:sticky;top:0;z-index:2900;background:#fff7e0;border-bottom:2px solid #c9a227;color:#3a2a00;font-family:'DM Mono',monospace;font-size:12px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
