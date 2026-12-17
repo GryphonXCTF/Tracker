@@ -14923,7 +14923,8 @@ async function clInit(){
   let linked=false;try{linked=localStorage.getItem(CLOUD_LINK_FLAG)==='1';}catch(e){}
   if(!linked){
     let hasLocal=false;
-    try{hasLocal=!!((await _localStor.get('era2025-idx'))||(await _localStor.get('era-cc-idx')));}catch(e){}
+    // Only a copy that actually has meets counts; an empty leftover is ignored
+    try{hasLocal=((await clLocalJson('era2025-idx'))||[]).length+((await clLocalJson('era-cc-idx'))||[]).length>0;}catch(e){}
     if(hasLocal){Cloud.mode='unlinked';clBanner('unlinked');return;}
   }
   try{
@@ -15072,6 +15073,12 @@ async function cloudUploadThisCopy(){
     try{
       const ops=[],inserts=[];
       const dbMeets=await clGetAll('meets');
+      // Safety check: never replace the online data with a smaller copy
+      const localCount=((await clLocalJson('era2025-idx'))||[]).length+((await clLocalJson('era-cc-idx'))||[]).length;
+      if(localCount===0||localCount<dbMeets.length){
+        clBanner('unlinked',`⚠ Upload not done: this browser's copy has ${localCount} meets but the online data has ${dbMeets.length}. Nothing was changed. Use "Use the online data" instead, or ask for help.`);
+        return;
+      }
       dbMeets.forEach(m=>ops.push(...clMeetDeleteOps(m.sport==='cc'?'cc':'tf',m.id)));
       for(const t of ['records','schedule','honor_roll']) for(const sp of ['tf','cc']) ops.push({action:'delete',table:t,match:{sport:sp}});
       const all={meets:[],results:[],team_scores:[],cc_meet_prs:[]};
